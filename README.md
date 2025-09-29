@@ -16,29 +16,136 @@ The ATM system consists of several key components that work together to provide 
 6. **Deposit Slot**: Manages cash/check deposits and validation
 7. **Bank Interface**: Communicates with bank systems for validation and transactions
 
-### Class Structure
+### Class Diagram (Mermaid UML)
 
-```
-com.atm/
-├── ATM.java                    # Main ATM controller
-├── ATMMain.java               # Application entry point
-├── model/
-│   ├── Account.java           # Bank account representation
-│   ├── Card.java              # ATM card representation
-│   ├── Bank.java              # Bank interface
-│   └── BankA.java             # Concrete bank implementation
-├── hardware/
-│   ├── CardReader.java        # Card reading functionality
-│   ├── PinInterface.java      # PIN entry and validation
-│   ├── CashDispenser.java     # Cash dispensing with note optimization
-│   ├── Printer.java           # Receipt printing
-│   └── DepositSlot.java       # Deposit handling
-└── transaction/
-    ├── Transaction.java        # Abstract transaction base class
-    ├── Withdrawal.java        # Withdrawal transaction
-    ├── Deposit.java           # Deposit transaction
-    ├── MiniStatement.java     # Mini statement transaction
-    └── ChangePin.java         # PIN change transaction
+```mermaid
+classDiagram
+   class ATM {
+      -CardReader cardReader
+      -PinInterface pinInterface
+      -CashDispenser cashDispenser
+      -Printer printer
+      -DepositSlot depositSlot
+      -Bank bank
+      +authenticateCard(card : com.atm.model.Card) : boolean
+      +processTransaction(t : com.atm.transaction.Transaction)
+      +ejectCard()
+      +startATMSession()
+   }
+
+   class CardReader {
+      -boolean cardInserted
+      -com.atm.model.Card currentCard
+      +insertCard()
+      +readCardData() : com.atm.model.Card
+      +ejectCard()
+   }
+
+   class PinInterface {
+      -java.util.Scanner scanner
+      +enterPin() : String
+      +validatePin(pin : String, card : com.atm.model.Card) : boolean
+      +enterNewPin() : String
+   }
+
+   class CashDispenser {
+      -Map~Note,Integer~ noteInventory
+      +dispenseCash(amount : double)
+      +optimizeNotes(amount : double) : Map~Note,Integer~
+   }
+
+   class Printer {
+      -boolean paperAvailable
+      -boolean inkAvailable
+      +printReceipt(transactionDetails : String)
+      +printMiniStatement(accountNumber : String, balance : double, transactionId : String)
+      +printTransactionReceipt(transactionType : String, amount : double, balance : double, accountNumber : String, transactionId : String)
+   }
+
+   class DepositSlot {
+      -boolean depositInProgress
+      -double pendingAmount
+      +acceptDeposit(amount : double)
+      +validateDeposit() : boolean
+      +returnDeposit()
+   }
+
+   class Card {
+      -cardNumber : String
+      -expiryDate : java.util.Date
+      -account : com.atm.model.Account
+      -bank : com.atm.model.Bank
+      +isExpired() : boolean
+   }
+
+   class Account {
+      -accountNumber : String
+      -balance : double
+      +debit(amount : double)
+      +credit(amount : double)
+      +getBalance() : double
+      +getAccountNumber() : String
+   }
+
+   class Bank {
+      <<interface>>
+      +validateCard(card : com.atm.model.Card) : boolean
+      +executeTransaction(t : com.atm.transaction.Transaction) : boolean
+   }
+
+   class BankA {
+      +validateCard(card : com.atm.model.Card) : boolean
+      +executeTransaction(t : com.atm.transaction.Transaction) : boolean
+   }
+
+   class Transaction {
+      <<abstract>>
+      -transactionId : String
+      -date : java.util.Date
+      -account : com.atm.model.Account
+      +execute(account : com.atm.model.Account)
+      +getTransactionId() : String
+      +getDate() : java.util.Date
+      +getAccount() : com.atm.model.Account
+   }
+
+   class Withdrawal {
+      -amount : double
+      +execute(account : com.atm.model.Account)
+      +getAmount() : double
+   }
+
+   class Deposit {
+      -amount : double
+      +execute(account : com.atm.model.Account)
+      +getAmount() : double
+   }
+
+   class MiniStatement {
+      +execute(account : com.atm.model.Account)
+   }
+
+   class ChangePin {
+      -oldPin : String
+      -newPin : String
+      -card : com.atm.model.Card
+      +execute(account : com.atm.model.Account)
+   }
+
+   ATM --> CardReader
+   ATM --> PinInterface
+   ATM --> CashDispenser
+   ATM --> Printer
+   ATM --> DepositSlot
+   ATM --> Bank
+   CardReader --> Card
+   Card --> Account
+   Card --> Bank
+   Bank <|.. BankA
+   Transaction <|-- Withdrawal
+   Transaction <|-- Deposit
+   Transaction <|-- MiniStatement
+   Transaction <|-- ChangePin
 ```
 
 ## Features
